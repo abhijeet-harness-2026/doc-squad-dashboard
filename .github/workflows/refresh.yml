@@ -1,0 +1,52 @@
+name: Refresh Jira dashboard
+
+on:
+  schedule:
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Perform a full Jira bootstrap instead of a delta refresh
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore Jira cache
+        uses: actions/cache@v4
+        with:
+          path: .state/doc-squad
+          key: jira-doc-squad-${{ github.run_id }}
+          restore-keys: jira-doc-squad-
+      - name: Run tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Refresh Jira data
+        env:
+          JIRA_BASE_URL: https://harness.atlassian.net
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+        run: python3 scripts/refresh_jira.py ${{ inputs.full == true && '--full' || '' }}
+      - name: Build dashboard
+        run: python3 scripts/build_dashboard.py
+      - name: Validate dashboard
+        run: python3 scripts/validate_dashboard.py index.html --require-as-of "$(date -u +%F)"
+      - name: Publish changed snapshot
+        run: |
+          if git diff --quiet -- index.html; then
+            echo "Dashboard is unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Refresh Doc Squad dashboard"
+          git push

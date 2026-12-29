@@ -42,6 +42,8 @@ jobs:
           chmod 700 "$RUNNER_TEMP/harness-git-credential.sh"
           git config --global credential.https://git0.harness.io.helper "$RUNNER_TEMP/harness-git-credential.sh"
       - name: Clone and fetch harness-developer-hub
+        env:
+          HARNESS_API_KEY: ${{ secrets.HARNESS_API_KEY }}
         run: |
           if [ ! -d harness-developer-hub/.git ]; then
             git clone --no-tags https://git0.harness.io/l7B_kbSEQD2wjrM7PShm5w/PROD/Harness_Commons/harness-developer-hub.git

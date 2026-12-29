@@ -33,7 +33,7 @@ jobs:
         env:
           JIRA_BASE_URL: https://harness.atlassian.net
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
-          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_API_TOKEN: ${{ secrets.ABHIJEET_JIRA_DASHBOARD }}
         run: python3 scripts/refresh_jira.py ${{ inputs.full == true && '--full' || '' }}
       - name: Build dashboard
         run: python3 scripts/build_dashboard.py

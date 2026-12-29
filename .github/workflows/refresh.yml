@@ -50,3 +50,7 @@ jobs:
           git add index.html
           git commit -m "Refresh Doc Squad dashboard"
           git push
+      - name: Trigger Pages deployment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run "Deploy GitHub Pages" --ref main

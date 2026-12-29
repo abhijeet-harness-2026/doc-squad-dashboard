@@ -155,7 +155,7 @@ def get_non_merge_commits(rev):
             continue
         sha, author, email, iso_date, subject = parts
         additions, deletions, files_changed = parse_shortstat(lines[1:])
-        dt = datetime.fromisoformat(iso_date).astimezone(timezone.utc)
+        dt = datetime.fromisoformat(iso_date.replace("Z", "+00:00")).astimezone(timezone.utc)
         commits.append({
             "sha": sha, "author": author.strip(), "email": email.strip(),
             "date": dt.isoformat(), "day": dt.date().isoformat(),

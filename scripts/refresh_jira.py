@@ -129,15 +129,18 @@ def load_json(path, default):
         raise RuntimeError(f"cannot read {path}; use --full to bootstrap a fresh cache") from error
 
 
-def refresh(client, state_dir, full=False, now=None):
+def refresh(client, state_dir, full=False, now=None, filter_id=FILTER_ID):
     now = now or datetime.now(timezone.utc)
     cache_path = state_dir / "all_issues.json"
     state_path = state_dir / "refresh_state.json"
     cached = load_json(cache_path, [])
     state = load_json(state_path, {})
     previous_keys = {issue["key"] for issue in cached}
-    base_jql = f"filter = {FILTER_ID}"
-    incremental = bool(not full and cached and state.get("last_refresh_started_at"))
+    base_jql = f"filter = {filter_id}"
+    incremental = bool(
+        not full and cached and state.get("last_refresh_started_at")
+        and state.get("filter_id", filter_id) == filter_id
+    )
 
     if incremental:
         last_refresh = datetime.fromisoformat(state["last_refresh_started_at"].replace("Z", "+00:00"))
@@ -165,7 +168,7 @@ def refresh(client, state_dir, full=False, now=None):
 
     new_state = {
         "schema_version": SCHEMA_VERSION,
-        "filter_id": FILTER_ID,
+        "filter_id": filter_id,
         "last_refresh_started_at": now.astimezone(timezone.utc).isoformat(),
         "last_mode": mode,
         "last_authoritative_count": authoritative_count,
@@ -180,13 +183,16 @@ def refresh(client, state_dir, full=False, now=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Refresh the Doc Squad Jira cache")
-    parser.add_argument("--state-dir", type=Path, default=Path(__file__).resolve().parents[1] / ".state/doc-squad")
+    parser = argparse.ArgumentParser(description="Refresh a Jira dashboard cache")
+    parser.add_argument("--dashboard", choices=("doc-squad", "global-team"), default="doc-squad")
+    parser.add_argument("--state-dir", type=Path)
     parser.add_argument("--full", action="store_true", help="Ignore the cache and perform a full bootstrap")
     parser.add_argument("--base-url", default=os.environ.get("JIRA_BASE_URL", "https://harness.atlassian.net"))
     args = parser.parse_args()
+    state_dir = args.state_dir or Path(__file__).resolve().parents[1] / f".state/{args.dashboard}"
+    filter_id = 48705 if args.dashboard == "doc-squad" else 53294
     client = JiraClient(args.base_url, os.environ.get("JIRA_EMAIL"), os.environ.get("JIRA_API_TOKEN"))
-    result = refresh(client, args.state_dir, full=args.full)
+    result = refresh(client, state_dir, full=args.full, filter_id=filter_id)
     print(
         f"{result['mode']} refresh complete: {result['issues']} issues; "
         f"{result['new_or_changed']} new keys; cache={result['cache']}"

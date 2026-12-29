@@ -145,7 +145,7 @@ def vertical_bars(items, color=None, width=860, height=300):
     return "".join(output)
 
 
-def horizontal_bars(counts, total=None, links=False):
+def horizontal_bars(counts, total=None, links=False, filter_id=48705):
     rows = counts.most_common() if hasattr(counts, "most_common") else list(counts)
     maximum = max((value for _, value in rows), default=1)
     output = []
@@ -154,7 +154,7 @@ def horizontal_bars(counts, total=None, links=False):
         content = (f'<div class="hbar-label">{e(label)}</div><div class="hbar-track"><div class="hbar-fill" style="width:{width:.1f}%;background:var(--accent)"></div></div>'
                    f'<div class="hbar-val">{fmt(value)}</div>')
         if links:
-            jql = f'filter = 48705 AND project = {label} AND statusCategory != Done'
+            jql = f'filter = {filter_id} AND project = {label} AND statusCategory != Done'
             href = f'https://harness.atlassian.net/issues/?jql={quote(jql)}'
             output.append(f'<a class="hbar-row" href="{e(href)}" target="_blank" rel="noopener">{content}</a>')
         else:

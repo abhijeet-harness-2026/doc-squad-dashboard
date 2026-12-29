@@ -182,7 +182,7 @@ def classify_theme(summary):
     return "Other"
 
 
-def compute_dashboard(raw_issues, as_of):
+def compute_dashboard(raw_issues, as_of, filter_id=FILTER_ID):
     if as_of.tzinfo is None:
         as_of = as_of.replace(tzinfo=timezone.utc)
     as_of = as_of.astimezone(timezone.utc)
@@ -283,7 +283,7 @@ def compute_dashboard(raw_issues, as_of):
 
     return {
         "as_of": as_of,
-        "filter_id": FILTER_ID,
+        "filter_id": filter_id,
         "issues": issues,
         "total": len(issues),
         "project_count": len(projects),

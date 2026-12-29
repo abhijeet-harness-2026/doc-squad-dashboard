@@ -24,12 +24,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run tests
         run: python3 -m unittest discover -s tests -v
-      - name: Validate dashboard
-        run: python3 scripts/validate_dashboard.py index.html
+      - name: Validate Doc Squad dashboard
+        run: python3 scripts/validate_dashboard.py index.html --dashboard doc-squad
+      - name: Validate Global Team dashboard
+        run: python3 scripts/validate_dashboard.py jira/index.html --dashboard global-team
+      - name: Validate HDH dashboard
+        run: python3 scripts/validate_dashboard.py hdh/index.html --dashboard hdh
       - name: Stage static site
         run: |
-          mkdir _site
+          mkdir -p _site/jira _site/hdh
           cp index.html .nojekyll _site/
+          cp jira/index.html _site/jira/
+          cp hdh/index.html _site/hdh/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

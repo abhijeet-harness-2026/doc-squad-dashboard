@@ -22,34 +22,46 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Restore Jira cache
+      - name: Restore Jira caches
         uses: actions/cache@v4
         with:
-          path: .state/doc-squad
+          path: |
+            .state/doc-squad
+            .state/global-team
           key: jira-doc-squad-${{ github.run_id }}
           restore-keys: jira-doc-squad-
       - name: Run tests
         run: python3 -m unittest discover -s tests -v
-      - name: Refresh Jira data
+      - name: Refresh Doc Squad Jira data
         env:
           JIRA_BASE_URL: https://harness.atlassian.net
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_API_TOKEN: ${{ secrets.ABHIJEET_JIRA_DASHBOARD }}
-        run: python3 scripts/refresh_jira.py ${{ inputs.full == true && '--full' || '' }}
-      - name: Build dashboard
-        run: python3 scripts/build_dashboard.py
-      - name: Validate dashboard
-        run: python3 scripts/validate_dashboard.py index.html --require-as-of "$(date -u +%F)"
-      - name: Publish changed snapshot
+        run: python3 scripts/refresh_jira.py --dashboard doc-squad ${{ inputs.full == true && '--full' || '' }}
+      - name: Refresh Global Team Jira data
+        env:
+          JIRA_BASE_URL: https://harness.atlassian.net
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.ABHIJEET_JIRA_DASHBOARD }}
+        run: python3 scripts/refresh_jira.py --dashboard global-team ${{ inputs.full == true && '--full' || '' }}
+      - name: Build Doc Squad dashboard
+        run: python3 scripts/build_dashboard.py --dashboard doc-squad
+      - name: Build Global Team dashboard
+        run: python3 scripts/build_dashboard.py --dashboard global-team
+      - name: Validate Doc Squad dashboard
+        run: python3 scripts/validate_dashboard.py index.html --dashboard doc-squad --require-as-of "$(date -u +%F)"
+      - name: Validate Global Team dashboard
+        run: python3 scripts/validate_dashboard.py jira/index.html --dashboard global-team --require-as-of "$(date -u +%F)"
+      - name: Publish changed snapshots
         run: |
-          if git diff --quiet -- index.html; then
-            echo "Dashboard is unchanged"
+          if git diff --quiet -- index.html jira/index.html; then
+            echo "Dashboards are unchanged"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
-          git commit -m "Refresh Doc Squad dashboard"
+          git add index.html jira/index.html
+          git commit -m "Refresh Jira dashboards"
           git push
       - name: Trigger Pages deployment
         env:

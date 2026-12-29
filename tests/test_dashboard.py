@@ -199,6 +199,28 @@ class RefreshTests(unittest.TestCase):
 
 
 class PublicCommandTests(unittest.TestCase):
+    def test_global_build_and_validate_entry_points(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            issues_path = temporary / "issues.json"
+            output_path = temporary / "global.html"
+            issues_path.write_text(json.dumps(fixture_issues()))
+            subprocess.run([
+                sys.executable, str(ROOT / "scripts/build_dashboard.py"),
+                "--dashboard", "global-team", "--issues", str(issues_path),
+                "--out", str(output_path), "--as-of", "2026-12-28",
+            ], check=True, capture_output=True, text=True)
+            result = subprocess.run([
+                sys.executable, str(ROOT / "scripts/validate_dashboard.py"),
+                str(output_path), "--dashboard", "global-team", "--require-as-of", "2026-12-28",
+            ], check=True, capture_output=True, text=True)
+            self.assertIn("ALL CHECKS PASSED", result.stdout)
+            html = output_path.read_text()
+            self.assertIn("Doc Engineering Team - Delivery Dashboard", html)
+            self.assertIn("filter 53294", html)
+            self.assertNotIn("var ROWS", html)
+            self.assertEqual(html.count('class="wl-spark"'), 3)
+
     def test_build_and_validate_entry_points(self):
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)
